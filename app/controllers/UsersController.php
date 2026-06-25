@@ -234,6 +234,110 @@ final class UsersController
         redirect('/index.php?page=admin_import_rules&saved=1');
     }
 
+    // ── Household Provisioning ───────────────────────────────────────
+    public function households(): void
+    {
+        require_admin();
+
+        $defaults = [
+            'tenant_key' => '',
+            'db_admin_user' => 'root',
+            'mysql_host' => '127.0.0.1',
+        ];
+        $form = array_merge($defaults, $_SESSION['household_form'] ?? []);
+        unset($_SESSION['household_form']);
+
+        $result = $_SESSION['household_result'] ?? null;
+        unset($_SESSION['household_result']);
+
+        $pageTitle = 'Households';
+        require APP_ROOT . '/app/views/admin/households.php';
+    }
+
+    public function householdsProvision(): void
+    {
+        require_admin();
+        require_csrf();
+
+        $tenantKey = trim((string)($_POST['tenant_key'] ?? ''));
+        $dbAdminUser = trim((string)($_POST['db_admin_user'] ?? 'root'));
+        $dbAdminPass = (string)($_POST['db_admin_pass'] ?? '');
+        $mysqlHost = trim((string)($_POST['mysql_host'] ?? '127.0.0.1'));
+
+        $_SESSION['household_form'] = [
+            'tenant_key' => $tenantKey,
+            'db_admin_user' => $dbAdminUser,
+            'mysql_host' => $mysqlHost,
+        ];
+
+        $errors = [];
+        if ($tenantKey === '') {
+            $errors[] = 'Household key is required.';
+        } elseif (!preg_match('/^[a-zA-Z0-9_-]+$/', $tenantKey)) {
+            $errors[] = 'Household key can only contain letters, numbers, underscore, and dash.';
+        }
+        if ($dbAdminUser === '') {
+            $errors[] = 'DB admin user is required.';
+        }
+        if ($dbAdminPass === '') {
+            $errors[] = 'DB admin password is required.';
+        }
+        if ($mysqlHost === '') {
+            $errors[] = 'MySQL host is required.';
+        }
+
+        if ($errors) {
+            $_SESSION['household_result'] = [
+                'ok' => false,
+                'title' => 'Provision failed',
+                'messages' => $errors,
+                'output' => [],
+            ];
+            redirect('/index.php?page=admin_households');
+        }
+
+        $script = APP_ROOT . '/scripts/provision_household.sh';
+        if (!is_file($script)) {
+            $_SESSION['household_result'] = [
+                'ok' => false,
+                'title' => 'Provision failed',
+                'messages' => ['Provision script not found: scripts/provision_household.sh'],
+                'output' => [],
+            ];
+            redirect('/index.php?page=admin_households');
+        }
+
+        $cmd = 'cd ' . escapeshellarg(APP_ROOT)
+            . ' && ' . escapeshellarg($script)
+            . ' ' . escapeshellarg($tenantKey)
+            . ' ' . escapeshellarg($dbAdminUser)
+            . ' ' . escapeshellarg($dbAdminPass)
+            . ' ' . escapeshellarg($mysqlHost)
+            . ' 2>&1';
+
+        $output = [];
+        $exitCode = 1;
+        exec($cmd, $output, $exitCode);
+
+        $messages = [];
+        if ($exitCode === 0) {
+            $messages[] = 'Household provisioned successfully.';
+            $messages[] = 'Next: open /seed_admin.php on the new household URL to create the first admin.';
+        } else {
+            $messages[] = 'Provision command failed. Review output below.';
+        }
+
+        $_SESSION['household_result'] = [
+            'ok' => $exitCode === 0,
+            'title' => $exitCode === 0 ? 'Provision complete' : 'Provision failed',
+            'messages' => $messages,
+            'output' => $output,
+            'tenant_url' => 'http://' . strtolower($tenantKey) . '.127.0.0.1.nip.io',
+        ];
+
+        redirect('/index.php?page=admin_households');
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────
     private function extractFields(): array
     {

@@ -75,6 +75,8 @@
               <i class="bi bi-tags me-1"></i> Categories</a></li>
             <li><a class="dropdown-item" href="<?= BASE_PATH ?>/index.php?page=admin_users">
               <i class="bi bi-people me-1"></i> Users</a></li>
+            <li><a class="dropdown-item" href="<?= BASE_PATH ?>/index.php?page=admin_households">
+              <i class="bi bi-buildings me-1"></i> Households</a></li>
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" href="<?= BASE_PATH ?>/index.php?page=admin_settings">
               <i class="bi bi-gear me-1"></i> Settings</a></li>

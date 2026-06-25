@@ -184,6 +184,15 @@ switch ($page) {
         $users->saveSettings();
         break;
 
+    // ── Admin: Households ───────────────────────────────────────────
+    case 'admin_households':
+        $users->households();
+        break;
+
+    case 'admin_households_provision':
+        $users->householdsProvision();
+        break;
+
     // ── Admin: Import Rules ────────────────────────────────────────
     case 'admin_import_rules':
         $users->importRules();
